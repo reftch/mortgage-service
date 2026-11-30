@@ -1,3 +1,4 @@
+name: mortgage
 services:
   mortgage:
     image: mortgage:0.1.0
@@ -8,15 +9,16 @@ services:
     environment:
       HOST: 0.0.0.0
       PORT: 8082
-    ports:
-    - 8082:8082
     networks:
-      - traefik_proxy
+      - reftch-web
     labels:
       - traefik.enable=true
       - traefik.http.routers.mortgage.rule=Host(`mortgage.reftch.com`)
+      - traefik.http.routers.mortgage.entrypoints=websecure
+      - traefik.http.routers.mortgage.tls=true
+      - traefik.http.routers.mortgage.tls.certresolver=letsencrypt
       - traefik.http.services.mortgage.loadbalancer.server.port=8082
 
 networks:
-  traefik_proxy:
+  reftch-web:
     external: true
