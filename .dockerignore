@@ -1,4 +1,4 @@
-apps/api/mortgage-service
-apps/web/node_modules
-apps/web/dist
-apps/api/assets/ui
+api/mortgage-service
+web/node_modules
+web/dist
+api/assets/ui

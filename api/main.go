@@ -104,10 +104,9 @@ func resolveAssetsPath() string {
 	}
 	for _, candidate := range []string{
 		"../web/dist",
-		"apps/web/dist",
+		"web/dist",
 		"./assets",
 		"/assets",
-		"web/dist",
 	} {
 		if info, err := os.Stat(candidate); err == nil && info.IsDir() {
 			return candidate

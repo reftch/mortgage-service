@@ -1,0 +1,12 @@
+services:
+  mortgage:
+    image: mortgage:0.1.0
+    build:
+      context: ../..
+      dockerfile: ./deploy/docker/Dockerfile
+    restart: unless-stopped
+    environment:
+      HOST: 0.0.0.0
+      PORT: 8082
+    ports:
+      - 8082:8082

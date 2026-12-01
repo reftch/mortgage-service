@@ -1,7 +1,10 @@
 # Go build output
-apps/api/mortgage-service
+api/mortgage-service
 
 # Frontend dependencies and generated bundle
-apps/web/node_modules
-apps/web/dist
-apps/api/assets/ui
+web/node_modules
+web/dist
+api/assets/ui
+
+# env file
+.env

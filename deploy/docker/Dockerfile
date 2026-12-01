@@ -25,28 +25,29 @@ RUN curl -fsSL "https://github.com/upx/upx/releases/download/v${UPX_VERSION}/upx
 WORKDIR /app
 
 # Copy sources first; Go has no external module dependencies to cache.
-COPY apps ./apps
+COPY api ./api
+COPY web ./web
 
-RUN bun install --cwd apps/web
-RUN bun --cwd apps/web build
+RUN bun install --cwd web
+RUN bun --cwd web build
 
 # CGO_ENABLED=0 produces a fully static binary that can run on scratch.
 # UPX packing cuts the binary to roughly a third of its original size.
-RUN cd apps/api && \
+RUN cd api && \
     CGO_ENABLED=0 GOOS=$TARGETOS GOARCH=$TARGETARCH \
     go build -trimpath -buildvcs=false -ldflags="-s -w -buildid=" -o /$ARTIFACT . \
     && upx --best /$ARTIFACT
 
 # Stage 2: minimal runtime image — the binary, CA certs and the static site.
-# apps/api/assets holds index.html (which references /ui/*) plus the Vite
-# bundle built into apps/api/assets/ui by the step above.
+# api/assets holds index.html (which references /ui/*) plus the Vite
+# bundle built into api/assets/ui by the step above.
 FROM scratch
 
 ARG ARTIFACT
 
 COPY --from=builder /etc/ssl/certs/ca-certificates.crt /etc/ssl/certs/ca-certificates.crt
 COPY --from=builder /$ARTIFACT /application
-COPY --from=builder /app/apps/api/assets /assets
+COPY --from=builder /app/api/assets /assets
 
 ENV HOST=0.0.0.0
 ENV PORT=8082
