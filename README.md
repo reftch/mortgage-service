@@ -17,7 +17,7 @@ The frontend does the calculations in the browser; the Go service only serves th
 | `api` | Go module (no third-party Go dependencies) that serves the static frontend. |
 | `api/assets` | `index.html`, favicon, fonts, CSS. The Vite bundle is built into `assets/ui/`. |
 | `web` | Preact + TypeScript + Vite + Tailwind 4 frontend. |
-| `docker` | Multi-stage `Dockerfile` and Compose file. |
+| `deploy/docker` | Multi-stage `Dockerfile` and Compose file for running the container locally. |
 
 The frontend build outputs a UMD bundle (`index.js`, `styles.css`) to `api/assets/ui`.
 `api/assets/index.html` references it as `/ui/index.js` and `/ui/styles.css`; the backend
@@ -89,3 +89,37 @@ docker run --rm -p 8082:8082 mortgage:0.1.0
 ```
 
 The app is then available at <http://localhost:8082/>.
+
+## Kubernetes
+
+The manifest in `deploy/k8s/app.yaml` runs the service in a Kubernetes namespace called `apps`.
+It contains a Deployment, a Service (port 8082), an HTTPS Ingress, and an HTTP Ingress that
+redirects to HTTPS. The manifest assumes:
+
+- **k3s** (or any Kubernetes cluster) with **Traefik** as the ingress controller.
+- **cert-manager** with a `ClusterIssuer` named `letsencrypt` that uses the DNS-01 challenge
+  (the Ingress annotation `cert-manager.io/cluster-issuer: letsencrypt`).
+- A DNS name for the host in the manifest, such as `mortgage.example.com`. Replace `example.com`
+  with your own domain before applying the manifest.
+
+Deployment settings live in `.env`. Copy `.env.example` and fill it in:
+
+| Variable | Description |
+| --- | --- |
+| `K8S_HOST` | SSH target of the machine running the cluster, e.g. `user@host`. |
+| `DOCKER_CONTEXT` | Docker context pointing at that machine (`docker context ls`). |
+| `IMAGE` | Image name and tag built and imported into the cluster, e.g. `mortgage:0.1.0`. |
+
+Targets:
+
+```bash
+make k8s-build    # build the image on the cluster host through DOCKER_CONTEXT
+make k8s-import   # copy the image into k3s's containerd store (asks for sudo on the host)
+make deploy       # build, import and apply deploy/k8s/app.yaml
+make undeploy     # delete the resources from the manifest
+make k8s-status   # show deployment, service and ingress
+make k8s-logs     # follow the pod logs
+```
+
+The image is built on the cluster host, so it matches that host's architecture. It is imported
+into k3s directly, without a registry, and the manifest uses `imagePullPolicy: IfNotPresent`.
